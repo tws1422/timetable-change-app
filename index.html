@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>時間割変更アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#edf1f5; --panel:#ffffff; --ink:#1a2733; --sub:#5b6b7a; --line:#d5dee7;
+  --accent:#0064e0; --accent-ink:#ffffff; --accent-soft:#e3eefc;
+  --target:#fde3e3; --target-line:#d64545; --target-ink:#8f1d1d;
+  --moved:#ffefc4; --moved-line:#cf9412; --moved-ink:#6d4c00;
+  --fixed:#e7edf3; --warn-bg:#fff3d9; --warn-ink:#7d5200; --warn-line:#e0b34e;
+  --ok:#0c7a4d; --chip:#f0f4f8; --shadow:0 1px 3px rgba(20,40,60,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f161e; --panel:#18222d; --ink:#e8eef4; --sub:#9db0c0; --line:#2c3a48;
+    --accent:#4da3ff; --accent-ink:#08131f; --accent-soft:#1d3350;
+    --target:#4a2226; --target-line:#e06a6a; --target-ink:#ffb3b3;
+    --moved:#4a3a14; --moved-line:#d9a93a; --moved-ink:#ffe1a1;
+    --fixed:#222e3a; --warn-bg:#453512; --warn-ink:#ffd98a; --warn-line:#8a6d2a;
+    --ok:#4cc38a; --chip:#212e3b; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  font-size:15px; line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+main{max-width:1280px;margin:0 auto;padding:14px 14px 0}
+h2{font-size:17px;font-weight:900;margin:0;letter-spacing:.02em}
+h3{font-size:14px;font-weight:700;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{min-height:38px;cursor:pointer}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:9px;padding:7px 14px;font-weight:700;box-shadow:var(--shadow);
+}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:34px;padding:4px 10px;font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.toolbar .spacer{flex:1}
+.status{font-size:13px;color:var(--sub);min-height:1.4em}
+.status.error{color:var(--target-line);font-weight:700}
+.layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+@media (min-width:1020px){
+  .layout{grid-template-columns:348px 1fr}
+  .controls{position:sticky;top:14px}
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.card + .card{margin-top:14px}
+.card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-head .spacer{flex:1}
+.field-label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:12px 0 5px}
+.field-label:first-of-type{margin-top:0}
+select,input[type="date"]{
+  width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);padding:6px 10px;
+}
+.date-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.weekday{font-weight:900;font-size:15px;white-space:nowrap}
+.weekday.weekend{color:var(--target-line)}
+.period-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{
+  min-width:44px;min-height:40px;padding:6px 10px;border-radius:9px;
+  border:1px solid var(--line);background:var(--chip);font-weight:700;
+}
+.pchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.add-btn{width:100%;margin-top:12px}
+.chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;background:var(--chip);
+  border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;font-weight:700;
+}
+.chip button{
+  min-width:28px;min-height:28px;border:none;background:transparent;border-radius:50%;
+  font-size:15px;line-height:1;color:var(--sub);padding:0;
+}
+.chip button:hover{color:var(--target-line)}
+.empty-note{font-size:13px;color:var(--sub)}
+.target-list{margin:6px 0 0;padding:0;list-style:none}
+.target-list li{
+  display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;
+  border-bottom:1px dashed var(--line);
+}
+.target-list li:last-child{border-bottom:none}
+.target-list .grow{flex:1}
+.tag{
+  font-size:11px;font-weight:900;border-radius:5px;padding:1px 6px;white-space:nowrap;
+}
+.tag.absence{background:var(--target);color:var(--target-ink)}
+.tag.manual{background:var(--accent-soft);color:var(--accent)}
+.icon-btn{
+  min-width:32px;min-height:32px;border:none;background:transparent;color:var(--sub);
+  font-size:16px;border-radius:8px;padding:0;
+}
+.icon-btn:hover{color:var(--target-line)}
+.toggles{margin-top:6px}
+.toggle{
+  display:flex;align-items:center;gap:10px;padding:9px 2px;cursor:pointer;
+  border-bottom:1px dashed var(--line);font-weight:700;font-size:14px;min-height:44px;
+}
+.toggle:last-child{border-bottom:none}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle .track{
+  flex:none;width:46px;height:26px;border-radius:999px;background:var(--line);
+  position:relative;transition:background .15s;
+}
+.toggle .track::after{
+  content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s;
+}
+.toggle input:checked + .track{background:var(--accent)}
+.toggle input:checked + .track::after{left:23px}
+.toggle input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
+.search-btn{width:100%;margin-top:14px;min-height:46px;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{
+  border:none;background:var(--panel);padding:6px 14px;font-weight:700;min-height:38px;color:var(--sub);
+}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub);font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.sw.target{background:var(--target);border-color:var(--target-line)}
+.sw.moved{background:var(--moved);border-color:var(--moved-line)}
+.sw.fixed{background:var(--fixed)}
+.grids{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:760px){.grids{grid-template-columns:repeat(auto-fill,minmax(370px,1fr))}}
+.grids.teachers{grid-template-columns:1fr}
+@media (min-width:760px){.grids.teachers{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
+.grid-block h3{margin-bottom:6px}
+table.tt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+table.tt th,table.tt td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+table.tt tr:first-child th{border-top:1px solid var(--line)}
+table.tt th:first-child,table.tt td:first-child{border-left:1px solid var(--line)}
+table.tt thead th{
+  background:var(--chip);font-size:12px;font-weight:900;padding:5px 2px;text-align:center;
+}
+table.tt thead th .dnum{display:block;font-size:10px;color:var(--sub);font-weight:700}
+table.tt th.period{
+  width:30px;background:var(--chip);font-size:12px;font-weight:900;text-align:center;color:var(--sub);
+}
+.cell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  width:100%;min-height:46px;padding:4px 2px;border:none;background:transparent;
+  text-align:center;line-height:1.25;border-radius:0;
+}
+button.cell{cursor:pointer}
+button.cell:hover{background:var(--accent-soft)}
+.cell .subj{font-weight:900;font-size:13px;word-break:break-all}
+.cell .sub{font-size:11px;color:var(--sub);font-weight:700;word-break:break-all}
+.cell .origin{font-size:10px;font-weight:900;color:var(--moved-ink)}
+.cell .vacate{font-size:10px;font-weight:900;color:var(--target-ink)}
+.cell.empty{color:var(--sub)}
+.cell.fixed{background:var(--fixed)}
+.cell.target{background:var(--target);box-shadow:inset 0 0 0 2px var(--target-line)}
+.cell.moved{background:var(--moved);box-shadow:inset 0 0 0 2px var(--moved-line)}
+.cell.absent-mark{color:var(--target-line);font-weight:900;font-size:12px;background:var(--target)}
+.plans{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.plans{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
+.plan-card{
+  text-align:left;border:2px solid var(--line);background:var(--panel);border-radius:12px;
+  padding:12px 14px;width:100%;height:100%;
+}
+.plan-card:hover{border-color:var(--accent)}
+.plan-card.selected{border-color:var(--accent);background:var(--accent-soft)}
+.plan-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.plan-head .name{font-weight:900;font-size:15px}
+.badge{
+  font-size:11px;font-weight:900;border-radius:999px;padding:2px 9px;
+  background:var(--chip);border:1px solid var(--line);color:var(--sub);
+}
+.badge.chain{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.badge.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
+.move-line{font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line);display:flex;gap:6px;flex-wrap:wrap}
+.move-line:last-child{border-bottom:none}
+.move-line .arrow{color:var(--accent);font-weight:900}
+.warn-line{font-size:12px;font-weight:700;color:var(--warn-ink);margin-top:6px}
+.plan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.section{margin-top:14px}
+.bottom-bar{
+  position:sticky;bottom:0;z-index:20;margin:16px -14px 0;
+  padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:color-mix(in srgb,var(--panel) 92%,transparent);
+  backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;
+}
+.bottom-bar .count{font-weight:900;white-space:nowrap}
+.bottom-bar .btn{flex:1;min-height:46px;font-size:16px}
+@media (min-width:1020px){.bottom-bar{display:none}}
+.sheet-wrap{display:none}
+.sheet-hint{font-size:13px;color:var(--sub);font-weight:700;margin:0 0 8px}
+.sheet-wrap.show{display:block}
+.sheet{
+  background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;
+  padding:28px 30px;font-size:14px;
+}
+.sheet h2{text-align:center;font-size:20px;letter-spacing:.35em;margin-bottom:4px}
+.sheet .meta{text-align:center;color:#444;font-size:13px;margin-bottom:16px}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border:1px solid #888;padding:7px 9px;text-align:left}
+.sheet th{background:#eee;font-size:13px}
+.sheet th:nth-child(-n+3),.sheet td:nth-child(-n+3){white-space:nowrap}
+@media (max-width:600px){
+  .sheet{padding:18px 14px;font-size:13px}
+  .sheet th,.sheet td{padding:6px 5px}
+  .sheet h2{font-size:17px;letter-spacing:.2em}
+}
+.sheet .note{margin-top:18px}
+.sheet .note-lines div{border-bottom:1px solid #bbb;height:30px}
+.sheet .sign{margin-top:22px;display:flex;gap:28px;flex-wrap:wrap}
+.sheet .sign span{border-bottom:1px solid #888;padding:0 8px 2px;min-width:150px;display:inline-block}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body{background:#fff;padding:0}
+  main{max-width:none;padding:0}
+  main > *:not(.sheet-wrap){display:none !important}
+  .sheet-wrap{display:block !important;margin:0}
+  .sheet-hint{display:none}
+  .sheet{border:none;border-radius:0;padding:0}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <label class="btn" for="csvFile">CSV取込</label>
+    <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    <button class="btn" id="csvOut" type="button">CSV出力</button>
+    <span class="spacer"></span>
+    <span class="status" id="status" role="status"></span>
+    <button class="btn" id="resetBtn" type="button">元の時間割に戻す</button>
+  </div>
+
+  <div class="layout">
+    <section class="card controls" aria-label="条件">
+      <div class="card-head"><h2>不在</h2></div>
+      <label class="field-label" for="absTeacher">教員</label>
+      <select id="absTeacher"></select>
+      <label class="field-label" for="absDate">日付</label>
+      <div class="date-row">
+        <input type="date" id="absDate">
+        <span class="weekday" id="weekdayLabel"></span>
+      </div>
+      <span class="field-label" id="periodLabel">時限</span>
+      <div class="period-chips" id="periodChips" role="group" aria-labelledby="periodLabel"></div>
+      <button class="btn primary add-btn" id="addAbsence" type="button">不在を追加</button>
+      <div class="chip-list" id="absenceList"></div>
+
+      <div class="card-head" style="margin-top:20px"><h2>空けるコマ</h2><span class="spacer"></span><span class="badge" id="targetCount">0件</span></div>
+      <ul class="target-list" id="targetList"></ul>
+
+      <div class="card-head" style="margin-top:20px"><h2>制約</h2></div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="optDup" checked><span class="track"></span>同日同科目を避ける</label>
+        <label class="toggle"><input type="checkbox" id="optRun" checked><span class="track"></span>3コマ以上連続を避ける</label>
+        <label class="toggle"><input type="checkbox" id="optChain" checked><span class="track"></span>連鎖交換も探す</label>
+      </div>
+      <button class="btn primary search-btn" id="searchBtn" type="button">交換プランを探す</button>
+    </section>
+
+    <section class="card" aria-label="全体表">
+      <div class="card-head">
+        <h2>全体表</h2>
+        <span class="spacer"></span>
+        <div class="seg" role="group" aria-label="表示切替">
+          <button type="button" id="viewClass" aria-pressed="true">学級別</button>
+          <button type="button" id="viewTeacher" aria-pressed="false">教員別</button>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:12px">
+        <span><i class="sw target"></i>空けるコマ</span>
+        <span><i class="sw moved"></i>移動したコマ</span>
+        <span><i class="sw fixed"></i>固定枠</span>
+      </div>
+      <div class="grids" id="overallGrids"></div>
+    </section>
+  </div>
+
+  <section class="card section" id="planSection" hidden aria-label="交換プラン">
+    <div class="card-head"><h2>交換プラン</h2><span class="badge" id="planCount"></span></div>
+    <div class="plans" id="planList"></div>
+    <div id="affectedWrap" hidden>
+      <div class="card-head" style="margin-top:22px"><h2>確認（影響のある学級・教員）</h2></div>
+      <div class="grids" id="affectedClassGrids"></div>
+      <div class="grids teachers" id="affectedTeacherGrids" style="margin-top:16px"></div>
+      <div class="plan-actions">
+        <button class="btn primary" id="applyBtn" type="button">このプランを適用</button>
+        <button class="btn" id="printBtn" type="button">時間割変更用紙を表示</button>
+        <button class="btn" id="deselectBtn" type="button">選択を解除</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet-wrap section" id="sheetWrap" aria-label="時間割変更用紙">
+    <p class="sheet-hint">印刷はブラウザの印刷機能で（用紙だけが印刷されます）</p>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <div class="bottom-bar">
+    <span class="count" id="bottomCount">空けるコマ 0件</span>
+    <button class="btn primary" id="searchBtn2" type="button">交換プランを探す</button>
+  </div>
+</main>
+<script>
+"use strict";
+var DAYS = ["月","火","水","木","金"];
+var SAMPLE_CSV = "day,period,teacher,subject,class\n月,1,岡部,英語,1-1\n月,2,青葉,国語,1-1\n月,3,宇野,数学,1-1\n月,4,木下,理科,1-1\n月,5,小池,社会,1-1\n月,6,島田,体育,1-1\n火,1,宇野,数学,1-1\n火,2,青葉,国語,1-1\n火,3,木下,理科,1-1\n火,4,中西,音楽,1-1\n火,5,岡部,英語,1-1\n火,6,小池,社会,1-1\n水,1,宇野,数学,1-1\n水,2,青葉,総合,1-1\n水,3,小池,社会,1-1\n水,4,島田,体育,1-1\n水,5,木下,理科,1-1\n水,6,岡部,英語,1-1\n木,1,橋本,家庭,1-1\n木,2,野口,情報,1-1\n木,3,岡部,英語,1-1\n木,4,西村,美術,1-1\n木,5,青葉,国語,1-1\n木,6,宇野,数学,1-1\n金,1,青葉,国語,1-1\n金,2,宇野,数学,1-1\n金,3,島田,保健,1-1\n金,4,島田,体育,1-1\n金,5,岡部,英語,1-1\n金,6,青葉,LHR,1-1\n月,1,河合,英語,1-2\n月,2,佐野,社会,1-2\n月,3,江島,数学,1-2\n月,4,工藤,理科,1-2\n月,5,野口,情報,1-2\n月,6,井出,国語,1-2\n火,1,工藤,理科,1-2\n火,2,河合,英語,1-2\n火,3,高木,体育,1-2\n火,4,井出,国語,1-2\n火,5,西村,美術,1-2\n火,6,江島,数学,1-2\n水,1,井出,国語,1-2\n水,2,宇野,総合,1-2\n水,3,佐野,社会,1-2\n水,4,河合,英語,1-2\n水,5,江島,数学,1-2\n水,6,高木,体育,1-2\n木,1,中西,音楽,1-2\n木,2,高木,体育,1-2\n木,3,江島,数学,1-2\n木,4,河合,英語,1-2\n木,5,高木,保健,1-2\n木,6,佐野,社会,1-2\n金,1,井出,国語,1-2\n金,2,河合,英語,1-2\n金,3,橋本,家庭,1-2\n金,4,江島,数学,1-2\n金,5,工藤,理科,1-2\n金,6,宇野,LHR,1-2\n月,1,島田,体育,2-1\n月,2,宇野,数学,2-1\n月,3,小池,社会,2-1\n月,4,青葉,国語,2-1\n月,5,西村,美術,2-1\n月,6,岡部,英語,2-1\n火,1,岡部,英語,2-1\n火,2,島田,体育,2-1\n火,3,青葉,国語,2-1\n火,4,宇野,数学,2-1\n火,5,中西,音楽,2-1\n火,6,島田,保健,2-1\n水,1,木下,理科,2-1\n水,2,小池,社会,2-1\n水,3,岡部,英語,2-1\n水,4,宇野,数学,2-1\n水,5,野口,実習,2-1\n水,6,野口,実習,2-1\n木,1,木下,理科,2-1\n木,2,青葉,国語,2-1\n木,3,小池,社会,2-1\n木,4,宇野,数学,2-1\n木,5,橋本,家庭,2-1\n木,6,岡部,英語,2-1\n金,1,宇野,数学,2-1\n金,2,岡部,総合,2-1\n金,3,青葉,国語,2-1\n金,4,木下,理科,2-1\n金,5,野口,情報,2-1\n金,6,岡部,LHR,2-1\n月,1,佐野,社会,2-2\n月,2,江島,数学,2-2\n月,3,井出,国語,2-2\n月,4,河合,英語,2-2\n月,5,中西,音楽,2-2\n月,6,工藤,理科,2-2\n火,1,橋本,家庭,2-2\n火,2,西村,美術,2-2\n火,3,江島,数学,2-2\n火,4,河合,英語,2-2\n火,5,高木,保健,2-2\n火,6,井出,国語,2-2\n水,1,江島,数学,2-2\n水,2,河合,英語,2-2\n水,3,工藤,理科,2-2\n水,4,佐野,社会,2-2\n水,5,工藤,実習,2-2\n水,6,工藤,実習,2-2\n木,1,工藤,理科,2-2\n木,2,木下,総合,2-2\n木,3,高木,体育,2-2\n木,4,井出,国語,2-2\n木,5,河合,英語,2-2\n木,6,江島,数学,2-2\n金,1,佐野,社会,2-2\n金,2,江島,数学,2-2\n金,3,高木,体育,2-2\n金,4,野口,情報,2-2\n金,5,井出,国語,2-2\n金,6,木下,LHR,2-2\n月,1,小池,社会,3-1\n月,2,岡部,英語,3-1\n月,3,野口,情報,3-1\n月,4,橋本,家庭,3-1\n月,5,宇野,数学,3-1\n月,6,青葉,国語,3-1\n火,1,島田,体育,3-1\n火,2,木下,理科,3-1\n火,3,岡部,英語,3-1\n火,4,小池,社会,3-1\n火,5,青葉,国語,3-1\n火,6,宇野,数学,3-1\n水,1,岡部,英語,3-1\n水,2,島田,体育,3-1\n水,3,西村,美術,3-1\n水,4,木下,理科,3-1\n水,5,青葉,国語,3-1\n水,6,宇野,数学,3-1\n木,1,島田,保健,3-1\n木,2,岡部,英語,3-1\n木,3,宇野,数学,3-1\n木,4,青葉,国語,3-1\n木,5,小池,課題研究,3-1\n木,6,小池,課題研究,3-1\n金,1,木下,理科,3-1\n金,2,小池,総合,3-1\n金,3,岡部,英語,3-1\n金,4,宇野,数学,3-1\n金,5,小池,社会,3-1\n金,6,小池,LHR,3-1\n月,1,井出,国語,3-2\n月,2,島田,総合,3-2\n月,3,河合,英語,3-2\n月,4,佐野,社会,3-2\n月,5,江島,数学,3-2\n月,6,西村,美術,3-2\n火,1,佐野,社会,3-2\n火,2,高木,体育,3-2\n火,3,井出,国語,3-2\n火,4,江島,数学,3-2\n火,5,河合,英語,3-2\n火,6,工藤,理科,3-2\n水,1,河合,英語,3-2\n水,2,野口,情報,3-2\n水,3,江島,数学,3-2\n水,4,井出,国語,3-2\n水,5,高木,体育,3-2\n水,6,佐野,社会,3-2\n木,1,河合,英語,3-2\n木,2,工藤,理科,3-2\n木,3,井出,国語,3-2\n木,4,江島,数学,3-2\n木,5,島田,課題研究,3-2\n木,6,島田,課題研究,3-2\n金,1,橋本,家庭,3-2\n金,2,工藤,理科,3-2\n金,3,河合,英語,3-2\n金,4,高木,保健,3-2\n金,5,江島,数学,3-2\n金,6,島田,LHR,3-2\n";
+
+function isFixedSubject(s){
+  var t = String(s).replace(/[\s　]/g,"").toUpperCase();
+  return t.indexOf("LHR") >= 0 || t.indexOf("実習") >= 0 ||
+         t.indexOf("課題研究") >= 0 || t.indexOf("ホームルーム") >= 0;
+}
+function slotLabel(day, period){ return DAYS[day] + period + "限"; }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ---------- CSV ---------- */
+function parseCSVRows(text){
+  var rows = [], row = [], cell = "", inQ = false, i, c;
+  text = text.replace(/^\uFEFF/, "");
+  for(i = 0; i < text.length; i++){
+    c = text[i];
+    if(inQ){
+      if(c === '"'){
+        if(text[i+1] === '"'){ cell += '"'; i++; }
+        else inQ = false;
+      } else cell += c;
+    } else if(c === '"'){ inQ = true; }
+    else if(c === ","){ row.push(cell); cell = ""; }
+    else if(c === "\n" || c === "\r"){
+      if(c === "\r" && text[i+1] === "\n") i++;
+      row.push(cell); cell = "";
+      if(row.length > 1 || row[0].trim() !== "") rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  if(row.length > 1 || row[0].trim() !== "") rows.push(row);
+  return rows;
+}
+function parseDay(v){
+  v = String(v).trim();
+  var map = {"月":0,"火":1,"水":2,"木":3,"金":4,
+             "月曜":0,"火曜":1,"水曜":2,"木曜":3,"金曜":4,
+             "月曜日":0,"火曜日":1,"水曜日":2,"木曜日":3,"金曜日":4,
+             "1":0,"2":1,"3":2,"4":3,"5":4,
+             "mon":0,"tue":1,"wed":2,"thu":3,"fri":4,
+             "monday":0,"tuesday":1,"wednesday":2,"thursday":3,"friday":4};
+  var k = v.toLowerCase();
+  return (k in map) ? map[k] : -1;
+}
+function parseTimetableCSV(text){
+  var rows = parseCSVRows(text);
+  if(rows.length < 2) return {error:"データがありません"};
+  var header = rows[0].map(function(h){ return h.trim().toLowerCase(); });
+  var aliases = {
+    day:["day","曜日","曜"], period:["period","時限","限","校時"],
+    teacher:["teacher","教員","担当","担当者"], subject:["subject","科目","教科"],
+    klass:["class","学級","クラス","組"]
+  };
+  var idx = {}, key, j;
+  for(key in aliases){
+    idx[key] = -1;
+    for(j = 0; j < aliases[key].length; j++){
+      var p = header.indexOf(aliases[key][j]);
+      if(p >= 0){ idx[key] = p; break; }
+    }
+    if(idx[key] < 0) return {error:"列が不足しています（day,period,teacher,subject,class）"};
+  }
+  var lessons = [], seenClass = {}, seenTeacher = {}, errors = [];
+  for(var r = 1; r < rows.length; r++){
+    var row = rows[r];
+    var day = parseDay(row[idx.day] || "");
+    var period = parseInt(String(row[idx.period] || "").trim(), 10);
+    var teacher = String(row[idx.teacher] || "").trim();
+    var subject = String(row[idx.subject] || "").trim();
+    var klass = String(row[idx.klass] || "").trim();
+    if(day < 0 || !(period >= 1 && period <= 6) || !teacher || !subject || !klass){
+      errors.push((r+1) + "行目"); continue;
+    }
+    var ck = klass + "|" + day + "|" + period;
+    var tk = teacher + "|" + day + "|" + period;
+    if(seenClass[ck] || seenTeacher[tk]){ errors.push((r+1) + "行目（重複）"); continue; }
+    seenClass[ck] = true; seenTeacher[tk] = true;
+    lessons.push({id:lessons.length, day:day, period:period, teacher:teacher,
+                  subject:subject, klass:klass, fixed:isFixedSubject(subject)});
+  }
+  if(errors.length) return {error:"読み込めない行があります: " + errors.slice(0,5).join("、")};
+  if(!lessons.length) return {error:"データがありません"};
+  return {lessons:lessons};
+}
+function lessonsToCSV(lessons){
+  var lines = ["day,period,teacher,subject,class"];
+  var sorted = lessons.slice().sort(function(a,b){
+    return a.klass.localeCompare(b.klass,"ja",{numeric:true}) || a.day-b.day || a.period-b.period;
+  });
+  sorted.forEach(function(l){
+    lines.push([DAYS[l.day], l.period, l.teacher, l.subject, l.klass].map(function(v){
+      v = String(v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+    }).join(","));
+  });
+  return lines.join("\n") + "\n";
+}
+
+/* ---------- state ---------- */
+var original = parseTimetableCSV(SAMPLE_CSV).lessons;
+var lessons = cloneLessons(original);
+var absences = [];            // {teacher,date,day,period}
+var manualTargets = {};       // lessonId -> true
+var plans = [];
+var selectedPlan = -1;
+var searched = false;
+var viewMode = "class";       // class | teacher
+var selectedPeriods = {1:true};
+
+function cloneLessons(list){
+  return list.map(function(l){
+    return {id:l.id, day:l.day, period:l.period, teacher:l.teacher,
+            subject:l.subject, klass:l.klass, fixed:l.fixed};
+  });
+}
+function teachersOf(list){
+  var seen = {}, out = [];
+  list.forEach(function(l){ if(!seen[l.teacher]){ seen[l.teacher]=true; out.push(l.teacher); } });
+  return out.sort(function(a,b){ return a.localeCompare(b,"ja"); });
+}
+function classesOf(list){
+  var seen = {}, out = [];
+  list.forEach(function(l){ if(!seen[l.klass]){ seen[l.klass]=true; out.push(l.klass); } });
+  return out.sort(function(a,b){ return a.localeCompare(b,"ja",{numeric:true}); });
+}
+function lessonById(id){
+  for(var i=0;i<lessons.length;i++) if(lessons[i].id === id) return lessons[i];
+  return null;
+}
+function targetMap(){
+  var map = {};  // id -> "absence" | "manual"
+  absences.forEach(function(a){
+    lessons.forEach(function(l){
+      if(l.teacher === a.teacher && l.day === a.day && l.period === a.period) map[l.id] = "absence";
+    });
+  });
+  Object.keys(manualTargets).forEach(function(id){
+    if(lessonById(+id) && !map[id]) map[id] = "manual";
+  });
+  return map;
+}
+function clearPlans(){
+  plans = []; selectedPlan = -1; searched = false;
+  document.getElementById("sheetWrap").classList.remove("show");
+}
+function setStatus(msg, isError){
+  var el = document.getElementById("status");
+  el.textContent = msg || "";
+  el.className = "status" + (isError ? " error" : "");
+}
+
+/* ---------- dates ---------- */
+function fmtDate(d){
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function parseDateInput(v){
+  if(!v) return null;
+  var p = v.split("-");
+  return new Date(+p[0], +p[1]-1, +p[2]);
+}
+function mondayOf(d){
+  var m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var dow = m.getDay(); // 0 Sun
+  var diff = (dow === 0) ? -6 : 1 - dow;
+  m.setDate(m.getDate() + diff);
+  return m;
+}
+function weekDates(){
+  var d = parseDateInput(document.getElementById("absDate").value) || new Date();
+  var mon = mondayOf(d), out = [];
+  for(var i=0;i<5;i++){
+    var x = new Date(mon); x.setDate(mon.getDate()+i); out.push(x);
+  }
+  return out;
+}
+function shortDate(d){ return (d.getMonth()+1) + "/" + d.getDate(); }
+
+/* ---------- grid rendering ---------- */
+function buildGrid(opts){
+  // opts: title, kind, name, assignment(id->{day,period}|null), clickable, movedIds, originOf, showAbsence
+  var pos = {}; // day|period -> lesson
+  lessons.forEach(function(l){
+    var match = opts.kind === "class" ? l.klass === opts.name : l.teacher === opts.name;
+    if(!match) return;
+    var p = opts.assignment && opts.assignment[l.id] ? opts.assignment[l.id] : l;
+    pos[p.day + "|" + p.period] = l;
+  });
+  var dates = weekDates();
+  var html = '<div class="grid-block"><h3>' + esc(opts.title) + '</h3><table class="tt"><thead><tr><th></th>';
+  for(var d=0; d<5; d++){
+    html += "<th>" + DAYS[d] + '<span class="dnum">' + shortDate(dates[d]) + "</span></th>";
+  }
+  html += "</tr></thead><tbody>";
+  var targets = targetMap();
+  for(var period=1; period<=6; period++){
+    html += '<tr><th class="period">' + period + "</th>";
+    for(var day=0; day<5; day++){
+      var l = pos[day + "|" + period];
+      html += "<td>";
+      if(!l){
+        var absent = opts.showAbsence && absences.some(function(a){
+          return a.teacher === opts.name && a.day === day && a.period === period;
+        });
+        html += absent
+          ? '<div class="cell absent-mark">不在</div>'
+          : '<div class="cell empty">—</div>';
+      } else {
+        var cls = "cell";
+        if(l.fixed) cls += " fixed";
+        var isMoved = opts.movedIds && opts.movedIds[l.id];
+        var isTarget = !opts.assignment && targets[l.id];
+        if(isMoved) cls += " moved";
+        else if(isTarget) cls += " target";
+        var sub = opts.kind === "class" ? l.teacher : l.klass;
+        var inner = '<span class="subj">' + esc(l.subject) + '</span><span class="sub">' + esc(sub) + "</span>";
+        if(isMoved && opts.originOf && opts.originOf[l.id]){
+          var o = opts.originOf[l.id];
+          inner += '<span class="origin">←' + slotLabel(o.day, o.period) + "</span>";
+        } else if(isTarget){
+          inner += '<span class="vacate">空ける</span>';
+        }
+        if(opts.clickable){
+          html += '<button type="button" class="' + cls + '" data-lesson="' + l.id +
+                  '" aria-pressed="' + (isTarget ? "true" : "false") + '">' + inner + "</button>";
+        } else {
+          html += '<div class="' + cls + '">' + inner + "</div>";
+        }
+      }
+      html += "</td>";
+    }
+    html += "</tr>";
+  }
+  html += "</tbody></table></div>";
+  return html;
+}
+function planAssignment(plan){
+  var map = {}, movedIds = {}, originOf = {};
+  plan.moves.forEach(function(m){
+    map[m.id] = m.to; movedIds[m.id] = true; originOf[m.id] = m.from;
+  });
+  return {map:map, movedIds:movedIds, originOf:originOf};
+}
+
+function renderOverall(){
+  var plan = selectedPlan >= 0 ? plans[selectedPlan] : null;
+  var pa = plan ? planAssignment(plan) : null;
+  var names = viewMode === "class" ? classesOf(lessons) : teachersOf(lessons);
+  var html = names.map(function(name){
+    return buildGrid({
+      title:name, kind:viewMode, name:name,
+      assignment: pa ? pa.map : null,
+      movedIds: pa ? pa.movedIds : null,
+      originOf: pa ? pa.originOf : null,
+      clickable: !plan,
+      showAbsence: viewMode === "teacher" && !!plan
+    });
+  }).join("");
+  var wrap = document.getElementById("overallGrids");
+  wrap.className = "grids" + (viewMode === "teacher" ? " teachers" : "");
+  wrap.innerHTML = html;
+  document.getElementById("viewClass").setAttribute("aria-pressed", viewMode === "class" ? "true" : "false");
+  document.getElementById("viewTeacher").setAttribute("aria-pressed", viewMode === "teacher" ? "true" : "false");
+}
+
+function renderAbsences(){
+  var wrap = document.getElementById("absenceList");
+  if(!absences.length){
+    wrap.innerHTML = '<span class="empty-note">不在なし</span>';
+    return;
+  }
+  var sorted = absences.slice().sort(function(a,b){
+    return a.date.localeCompare(b.date) || a.period - b.period;
+  });
+  wrap.innerHTML = sorted.map(function(a){
+    var d = parseDateInput(a.date);
+    var label = a.teacher + " " + shortDate(d) + "（" + DAYS[a.day] + "）" + a.period + "限";
+    var key = a.teacher + "|" + a.date + "|" + a.period;
+    return '<span class="chip">' + esc(label) +
+      '<button type="button" data-remove-absence="' + esc(key) + '" aria-label="削除">×</button></span>';
+  }).join("");
+}
+
+function renderTargets(){
+  var map = targetMap();
+  var ids = Object.keys(map).map(Number);
+  var list = ids.map(lessonById).filter(Boolean).sort(function(a,b){
+    return a.day - b.day || a.period - b.period ||
+           a.klass.localeCompare(b.klass,"ja",{numeric:true});
+  });
+  document.getElementById("targetCount").textContent = list.length + "件";
+  document.getElementById("bottomCount").textContent = "空けるコマ " + list.length + "件";
+  var ul = document.getElementById("targetList");
+  if(!list.length){
+    ul.innerHTML = '<li><span class="empty-note">未選択（全体表のセルを選ぶ）</span></li>';
+    return;
+  }
+  ul.innerHTML = list.map(function(l){
+    var src = map[l.id];
+    var tag = src === "absence"
+      ? '<span class="tag absence">不在</span>'
+      : '<span class="tag manual">選択</span>';
+    var fixedTag = l.fixed ? '<span class="tag absence">固定枠</span>' : "";
+    var btn = src === "manual"
+      ? '<button type="button" class="icon-btn" data-remove-target="' + l.id + '" aria-label="解除">×</button>'
+      : "";
+    return "<li>" + tag + fixedTag + '<span class="grow">' +
+      esc(l.klass) + " " + esc(l.subject) + "（" + esc(l.teacher) + "） " +
+      slotLabel(l.day, l.period) + "</span>" + btn + "</li>";
+  }).join("");
+}
+
+function renderTeacherOptions(){
+  var sel = document.getElementById("absTeacher");
+  var current = sel.value;
+  var names = teachersOf(lessons);
+  sel.innerHTML = names.map(function(n){
+    return '<option value="' + esc(n) + '">' + esc(n) + "</option>";
+  }).join("");
+  if(names.indexOf(current) >= 0) sel.value = current;
+}
+
+function renderWeekday(){
+  var d = parseDateInput(document.getElementById("absDate").value);
+  var el = document.getElementById("weekdayLabel");
+  if(!d){ el.textContent = ""; return; }
+  var dow = d.getDay();
+  var names = ["日曜日","月曜日","火曜日","水曜日","木曜日","金曜日","土曜日"];
+  el.textContent = names[dow];
+  el.className = "weekday" + ((dow === 0 || dow === 6) ? " weekend" : "");
+}
+
+function renderPeriodChips(){
+  var wrap = document.getElementById("periodChips");
+  var html = "";
+  for(var p=1; p<=6; p++){
+    html += '<button type="button" class="pchip" data-period="' + p +
+      '" aria-pressed="' + (selectedPeriods[p] ? "true" : "false") + '">' + p + "限</button>";
+  }
+  var all = [1,2,3,4,5,6].every(function(p){ return selectedPeriods[p]; });
+  html += '<button type="button" class="pchip" data-period="all" aria-pressed="' +
+    (all ? "true" : "false") + '">終日</button>';
+  wrap.innerHTML = html;
+}
+</script>
+<script>
+"use strict";
+/* ---------- swap search ---------- */
+function absentAt(teacher, day, period){
+  return absences.some(function(a){
+    return a.teacher === teacher && a.day === day && a.period === period;
+  });
+}
+function teacherOccupancy(){
+  var occ = {};
+  lessons.forEach(function(l){ occ[l.teacher + "|" + l.day + "|" + l.period] = l.id; });
+  return occ;
+}
+function canMoveTo(lesson, day, period, excludeIds, occ, absentSet){
+  if(absentSet[lesson.teacher + "|" + day + "|" + period]) return false;
+  var occupant = occ[lesson.teacher + "|" + day + "|" + period];
+  if(occupant !== undefined && occupant !== lesson.id && !excludeIds[occupant]) return false;
+  return true;
+}
+function candidateCycles(target, targetIds, maxLen, occ, absentSet, filterDup, targetCount){
+  var nodes = lessons.filter(function(l){ return l.klass === target.klass && !l.fixed; });
+  var baseCount = {};
+  lessons.forEach(function(l){
+    if(l.klass === target.klass && !l.fixed){
+      var k = l.subject + "|" + l.day;
+      baseCount[k] = (baseCount[k] || 0) + 1;
+    }
+  });
+  var results = [];
+  function record(path){
+    var moves = path.map(function(l, i){
+      var dest = path[(i+1) % path.length];
+      return {id:l.id, from:{day:l.day, period:l.period}, to:{day:dest.day, period:dest.period}};
+    });
+    var dayDist = 0, periodDist = 0;
+    moves.forEach(function(m){
+      dayDist += Math.abs(m.to.day - m.from.day);
+      periodDist += Math.abs(m.to.period - m.from.period);
+    });
+    var movedIds = {}, covers = [];
+    path.forEach(function(l){
+      movedIds[l.id] = true;
+      if(targetIds[l.id]) covers.push(l.id);
+    });
+    var delta = {}, dupViol = false;
+    path.forEach(function(les, i){
+      var fromK = les.subject + "|" + moves[i].from.day;
+      var toK = les.subject + "|" + moves[i].to.day;
+      delta[fromK] = (delta[fromK] || 0) - 1;
+      delta[toK] = (delta[toK] || 0) + 1;
+    });
+    Object.keys(delta).forEach(function(k){
+      var base = baseCount[k] || 0;
+      if(base + delta[k] > 1 && base + delta[k] > base) dupViol = true;
+    });
+    results.push({moves:moves, movedIds:movedIds, covers:covers, len:path.length,
+                  dayDist:dayDist, periodDist:periodDist, dupViol:dupViol});
+  }
+  function dfs(path, inPath){
+    var last = path[path.length-1];
+    if(path.length >= 2 && canMoveTo(last, target.day, target.period, inPath, occ, absentSet)){
+      record(path);
+    }
+    if(path.length >= maxLen) return;
+    nodes.forEach(function(y){
+      if(inPath[y.id]) return;
+      var exclude = {};
+      Object.keys(inPath).forEach(function(k){ exclude[k] = true; });
+      exclude[y.id] = true;
+      if(!canMoveTo(last, y.day, y.period, exclude, occ, absentSet)) return;
+      inPath[y.id] = true;
+      path.push(y);
+      dfs(path, inPath);
+      path.pop();
+      delete inPath[y.id];
+    });
+  }
+  var start = {}; start[target.id] = true;
+  dfs([target], start);
+  results.sort(function(a,b){
+    return a.len - b.len || a.dayDist - b.dayDist || a.periodDist - b.periodDist;
+  });
+  if(filterDup) results = results.filter(function(c){ return !c.dupViol; });
+  // cap per cycle length, keeping the closest moves
+  var caps = targetCount === 1 ? {2:60, 3:160, 4:160} : targetCount >= 5 ? {2:24, 3:24, 4:12} : {2:36, 3:40, 4:28};
+  var counts = {}, kept = [];
+  results.forEach(function(c){
+    counts[c.len] = (counts[c.len] || 0) + 1;
+    if(counts[c.len] <= (caps[c.len] || 60)) kept.push(c);
+  });
+  return kept;
+}
+
+function violationContext(){
+  var baseDup = {}, baseRun = {}, byClass = {}, byTeacher = {};
+  lessons.forEach(function(l){
+    (byClass[l.klass] = byClass[l.klass] || []).push(l);
+    (byTeacher[l.teacher] = byTeacher[l.teacher] || []).push(l);
+    if(!l.fixed){
+      var k = l.klass + "|" + l.day + "|" + l.subject;
+      baseDup[k] = (baseDup[k] || 0) + 1;
+    }
+    var rk = l.teacher + "|" + l.day;
+    (baseRun[rk] = baseRun[rk] || {})[l.period] = true;
+  });
+  return {baseDup:baseDup, baseRun:baseRun, byClass:byClass, byTeacher:byTeacher};
+}
+function runsOf(periodSet){
+  var runs = [], start = null;
+  for(var p=1; p<=7; p++){
+    if(p <= 6 && periodSet[p]){ if(start === null) start = p; }
+    else {
+      if(start !== null && p - start >= 3) runs.push([start, p-1]);
+      start = null;
+    }
+  }
+  return runs;
+}
+function violationDetails(assignment, ctx){
+  ctx = ctx || violationContext();
+  function posOf(l){ return assignment[l.id] || l; }
+  var dupKeys = {}, runKeys = {};
+  Object.keys(assignment).forEach(function(id){
+    var l = lessonById(+id);
+    if(!l) return;
+    if(!l.fixed){
+      dupKeys[l.klass + "|" + l.day + "|" + l.subject] = {klass:l.klass, day:l.day, subject:l.subject};
+      var to = assignment[id];
+      dupKeys[l.klass + "|" + to.day + "|" + l.subject] = {klass:l.klass, day:to.day, subject:l.subject};
+    }
+    runKeys[l.teacher + "|" + l.day] = {teacher:l.teacher, day:l.day};
+    runKeys[l.teacher + "|" + assignment[id].day] = {teacher:l.teacher, day:assignment[id].day};
+  });
+  var dupDetails = [];
+  Object.keys(dupKeys).forEach(function(k){
+    var info = dupKeys[k], count = 0;
+    (ctx.byClass[info.klass] || []).forEach(function(l){
+      if(!l.fixed && l.subject === info.subject && posOf(l).day === info.day) count++;
+    });
+    if(count > 1 && count > (ctx.baseDup[k] || 0)){
+      dupDetails.push(info.klass + " " + DAYS[info.day] + "曜 " + info.subject + "×" + count);
+    }
+  });
+  var runDetails = [];
+  Object.keys(runKeys).forEach(function(k){
+    var info = runKeys[k], periodSet = {};
+    (ctx.byTeacher[info.teacher] || []).forEach(function(l){
+      var p = posOf(l);
+      if(p.day === info.day) periodSet[p.period] = true;
+    });
+    var base = runsOf(ctx.baseRun[k] || {}).map(function(r){ return r.join("-"); });
+    runsOf(periodSet).forEach(function(r){
+      if(base.indexOf(r.join("-")) < 0){
+        runDetails.push(info.teacher + " " + DAYS[info.day] + "曜 " + r[0] + "〜" + r[1] + "限連続");
+      }
+    });
+  });
+  return {dup:dupDetails, run:runDetails};
+}
+
+function findPlans(){
+  var map = targetMap();
+  var targetIds = {};
+  Object.keys(map).forEach(function(id){ targetIds[+id] = true; });
+  var targets = Object.keys(targetIds).map(function(id){ return lessonById(+id); }).filter(Boolean);
+  if(!targets.length) return {error:"空けるコマを選んでください"};
+  if(targets.some(function(l){ return l.fixed; })) return {error:"固定枠は移動できません"};
+
+  var chain = document.getElementById("optChain").checked;
+  var enforceDup = document.getElementById("optDup").checked;
+  var enforceRun = document.getElementById("optRun").checked;
+  var maxLen = chain ? 4 : 2;
+
+  var occ = teacherOccupancy();
+  var absentSet = {};
+  absences.forEach(function(a){ absentSet[a.teacher + "|" + a.day + "|" + a.period] = true; });
+  var vctx = violationContext();
+  var targetsPerClass = {};
+  targets.forEach(function(t){ targetsPerClass[t.klass] = (targetsPerClass[t.klass] || 0) + 1; });
+  var candByTarget = {};
+  targets.forEach(function(t){
+    // A same-day-duplicate created inside one class can only be undone by
+    // another target in that same class; otherwise prune those cycles.
+    var filterDup = enforceDup && targetsPerClass[t.klass] === 1;
+    var cands = candidateCycles(t, targetIds, maxLen, occ, absentSet, filterDup, targets.length);
+    if(targets.length === 1 && enforceRun){
+      var clean = [];
+      for(var ci=0; ci<cands.length && clean.length < 80; ci++){
+        var assignment = {};
+        cands[ci].moves.forEach(function(m){ assignment[m.id] = m.to; });
+        if(violationDetails(assignment, vctx).run.length === 0) clean.push(cands[ci]);
+      }
+      cands = clean;
+    }
+    candByTarget[t.id] = cands;
+  });
+  var order = targets.slice().sort(function(a,b){
+    return candByTarget[a.id].length - candByTarget[b.id].length;
+  });
+  if(order.some(function(t){ return candByTarget[t.id].length === 0; })){
+    return {plans:[]};
+  }
+
+  var found = [], nodes = 0, deadline = Date.now() + 2000;
+  var targetClassHasUncovered = function(covered){
+    var set = {};
+    targets.forEach(function(t){ if(!covered[t.id]) set[t.klass] = true; });
+    return set;
+  };
+
+  function evaluate(chosen){
+    var assignment = {}, moves = [], maxCycle = 0, dayDist = 0, periodDist = 0;
+    chosen.forEach(function(c){
+      maxCycle = Math.max(maxCycle, c.len);
+      dayDist += c.dayDist; periodDist += c.periodDist;
+      c.moves.forEach(function(m){ assignment[m.id] = m.to; moves.push(m); });
+    });
+    // teacher double-booking / absence for moved lessons (unmoved lessons
+    // were already consistent, and absence lessons are all targets)
+    var destSeen = {};
+    for(var i=0;i<moves.length;i++){
+      var l = lessonById(moves[i].id);
+      var dk = l.teacher + "|" + moves[i].to.day + "|" + moves[i].to.period;
+      if(destSeen[dk]) return null;
+      destSeen[dk] = true;
+      var occupant = occ[l.teacher + "|" + moves[i].to.day + "|" + moves[i].to.period];
+      if(occupant !== undefined && occupant !== l.id && !assignment[occupant]) return null;
+      if(absentSet[l.teacher + "|" + moves[i].to.day + "|" + moves[i].to.period]) return null;
+    }
+    var v = violationDetails(assignment, vctx);
+    if(enforceDup && v.dup.length) return null;
+    if(enforceRun && v.run.length) return null;
+    var warnings = [];
+    if(!enforceDup) v.dup.forEach(function(d){ warnings.push("同日同科目: " + d); });
+    if(!enforceRun) v.run.forEach(function(d){ warnings.push("3コマ以上連続: " + d); });
+    return {moves:moves, movedCount:moves.length, maxCycle:maxCycle,
+            dayDist:dayDist, periodDist:periodDist, warnings:warnings};
+  }
+
+  function dfs(chosen, movedIds, covered){
+    if(found.length >= 120 || nodes > 40000) return;
+    if((nodes & 255) === 0 && Date.now() > deadline) return;
+    nodes++;
+    var next = null;
+    for(var i=0;i<order.length;i++){
+      if(!covered[order[i].id]){ next = order[i]; break; }
+    }
+    if(!next){
+      var plan = evaluate(chosen);
+      if(plan) found.push(plan);
+      return;
+    }
+    var uncoveredClasses = targetClassHasUncovered(covered);
+    candByTarget[next.id].forEach(function(cand){
+      if(found.length >= 120 || nodes > 40000) return;
+      var ids = Object.keys(cand.movedIds);
+      for(var j=0;j<ids.length;j++) if(movedIds[ids[j]]) return;
+      // partial prune: a moved lesson landing on a slot where its teacher
+      // already teaches a lesson that cannot move away
+      var newMoved = {};
+      Object.keys(movedIds).forEach(function(k){ newMoved[k] = true; });
+      ids.forEach(function(id){ newMoved[id] = true; });
+      for(var m=0;m<cand.moves.length;m++){
+        var mv = cand.moves[m];
+        var les = lessonById(mv.id);
+        for(var n=0;n<lessons.length;n++){
+          var other = lessons[n];
+          if(other.id === les.id || newMoved[other.id]) continue;
+          if(other.teacher === les.teacher && other.day === mv.to.day && other.period === mv.to.period){
+            if(targetIds[other.id] || uncoveredClasses[other.klass]) continue;
+            return;
+          }
+        }
+      }
+      var newCovered = {};
+      Object.keys(covered).forEach(function(k){ newCovered[k] = true; });
+      cand.covers.forEach(function(id){ newCovered[id] = true; });
+      chosen.push(cand);
+      dfs(chosen, newMoved, newCovered);
+      chosen.pop();
+    });
+  }
+  dfs([], {}, {});
+
+  found.sort(function(a,b){
+    return a.movedCount - b.movedCount ||
+           a.warnings.length - b.warnings.length ||
+           a.dayDist - b.dayDist || a.periodDist - b.periodDist;
+  });
+  var seenSig = {}, picked = [], movedSetCount = {};
+  function sig(plan){
+    return plan.moves.map(function(m){ return m.id + ">" + m.to.day + "-" + m.to.period; })
+      .sort().join(",");
+  }
+  function movedSetSig(plan){
+    return plan.moves.map(function(m){ return m.id; }).sort().join(",");
+  }
+  function tryPick(plan, limitPerSet){
+    var s = sig(plan);
+    if(seenSig[s]) return false;
+    var ms = movedSetSig(plan);
+    if((movedSetCount[ms] || 0) >= limitPerSet) return false;
+    seenSig[s] = true;
+    movedSetCount[ms] = (movedSetCount[ms] || 0) + 1;
+    picked.push(plan);
+    return true;
+  }
+  // best plans first, but keep a chain-swap option visible when one exists
+  found.forEach(function(p){ if(picked.length < 4) tryPick(p, 2); });
+  var chainPlan = found.filter(function(p){ return p.maxCycle >= 3; })[0];
+  if(chainPlan && picked.length < 6) tryPick(chainPlan, 99);
+  found.forEach(function(p){ if(picked.length < 6) tryPick(p, 2); });
+  found.forEach(function(p){ if(picked.length < 6) tryPick(p, 99); });
+  picked.sort(function(a,b){
+    return a.movedCount - b.movedCount ||
+           a.warnings.length - b.warnings.length ||
+           a.dayDist - b.dayDist || a.periodDist - b.periodDist;
+  });
+  return {plans:picked};
+}
+
+/* ---------- plans rendering ---------- */
+function moveLine(m){
+  var l = lessonById(m.id);
+  return '<div class="move-line"><span>' + esc(l.klass) + " " + esc(l.subject) +
+    "（" + esc(l.teacher) + "）</span><span>" + slotLabel(m.from.day, m.from.period) +
+    '</span><span class="arrow">→</span><span>' + slotLabel(m.to.day, m.to.period) + "</span></div>";
+}
+function renderPlans(){
+  var section = document.getElementById("planSection");
+  if(!searched){ section.hidden = true; return; }
+  section.hidden = false;
+  document.getElementById("planCount").textContent = plans.length + "件";
+  var wrap = document.getElementById("planList");
+  if(!plans.length){
+    wrap.innerHTML = '<p class="empty-note">プランが見つかりませんでした。制約を緩めるか、連鎖交換を有効にしてください。</p>';
+  } else {
+    wrap.innerHTML = plans.map(function(plan, i){
+      var badges = '<span class="badge">移動' + plan.movedCount + "コマ</span>";
+      if(plan.maxCycle >= 3) badges += '<span class="badge chain">連鎖交換</span>';
+      if(plan.warnings.length) badges += '<span class="badge warn">注意 ' + plan.warnings.length + "件</span>";
+      var moves = plan.moves.slice().sort(function(a,b){
+        var la = lessonById(a.id), lb = lessonById(b.id);
+        return la.klass.localeCompare(lb.klass,"ja",{numeric:true}) ||
+               a.from.day - b.from.day || a.from.period - b.from.period;
+      }).map(moveLine).join("");
+      var warns = plan.warnings.map(function(w){
+        return '<div class="warn-line">⚠ ' + esc(w) + "</div>";
+      }).join("");
+      return '<button type="button" class="plan-card' + (i === selectedPlan ? " selected" : "") +
+        '" data-plan="' + i + '" aria-pressed="' + (i === selectedPlan ? "true" : "false") + '">' +
+        '<div class="plan-head"><span class="name">プラン' + (i+1) + "</span>" + badges + "</div>" +
+        moves + warns + "</button>";
+    }).join("");
+  }
+  renderAffected();
+}
+function renderAffected(){
+  var wrap = document.getElementById("affectedWrap");
+  if(selectedPlan < 0 || !plans[selectedPlan]){ wrap.hidden = true; return; }
+  wrap.hidden = false;
+  var plan = plans[selectedPlan];
+  var pa = planAssignment(plan);
+  var classSet = {}, teacherSet = {};
+  plan.moves.forEach(function(m){
+    var l = lessonById(m.id);
+    classSet[l.klass] = true; teacherSet[l.teacher] = true;
+  });
+  absences.forEach(function(a){ teacherSet[a.teacher] = true; });
+  var classNames = Object.keys(classSet).sort(function(a,b){
+    return a.localeCompare(b,"ja",{numeric:true});
+  });
+  var teacherNames = Object.keys(teacherSet).sort(function(a,b){ return a.localeCompare(b,"ja"); });
+  document.getElementById("affectedClassGrids").innerHTML = classNames.map(function(name){
+    return buildGrid({title:name, kind:"class", name:name, assignment:pa.map,
+                      movedIds:pa.movedIds, originOf:pa.originOf, clickable:false});
+  }).join("");
+  document.getElementById("affectedTeacherGrids").innerHTML = teacherNames.map(function(name){
+    return buildGrid({title:name, kind:"teacher", name:name, assignment:pa.map,
+                      movedIds:pa.movedIds, originOf:pa.originOf, clickable:false, showAbsence:true});
+  }).join("");
+  renderSheet(plan);
+}
+
+/* ---------- change sheet ---------- */
+function renderSheet(plan){
+  var dates = weekDates();
+  var absenceText = absences.length
+    ? absences.slice().sort(function(a,b){ return a.date.localeCompare(b.date) || a.period-b.period; })
+        .map(function(a){
+          var d = parseDateInput(a.date);
+          return a.teacher + " " + shortDate(d) + "（" + DAYS[a.day] + "）" + a.period + "限";
+        }).join("、")
+    : "なし";
+  var rows = plan.moves.slice().sort(function(a,b){
+    var la = lessonById(a.id), lb = lessonById(b.id);
+    return la.klass.localeCompare(lb.klass,"ja",{numeric:true}) ||
+           a.from.day - b.from.day || a.from.period - b.from.period;
+  }).map(function(m){
+    var l = lessonById(m.id);
+    var fromDate = dates[m.from.day], toDate = dates[m.to.day];
+    return "<tr><td>" + esc(l.klass) + "</td><td>" + esc(l.subject) + "</td><td>" + esc(l.teacher) +
+      "</td><td>" + shortDate(fromDate) + "（" + DAYS[m.from.day] + "）" + m.from.period + "限</td>" +
+      "<td>" + shortDate(toDate) + "（" + DAYS[m.to.day] + "）" + m.to.period + "限</td></tr>";
+  }).join("");
+  var warnings = plan.warnings.length
+    ? '<p style="margin:12px 0 0">注意: ' + plan.warnings.map(esc).join(" / ") + "</p>" : "";
+  document.getElementById("sheet").innerHTML =
+    "<h2>時間割変更用紙</h2>" +
+    '<div class="meta">対象週: ' + shortDate(dates[0]) + "（月）〜 " + shortDate(dates[4]) + "（金）" +
+    "　不在: " + esc(absenceText) + "</div>" +
+    "<table><thead><tr><th>学級</th><th>科目</th><th>教員</th><th>元</th><th>変更後</th></tr></thead>" +
+    "<tbody>" + rows + "</tbody></table>" + warnings +
+    '<div class="note">備考<div class="note-lines"><div></div><div></div></div></div>' +
+    '<div class="sign"><span>承認</span><span>教務</span><span>提出日</span></div>';
+}
+
+/* ---------- actions ---------- */
+function renderAll(){
+  renderTeacherOptions();
+  renderWeekday();
+  renderPeriodChips();
+  renderAbsences();
+  renderTargets();
+  renderOverall();
+  renderPlans();
+}
+function doSearch(){
+  var result = findPlans();
+  if(result.error){
+    setStatus(result.error, true);
+    return;
+  }
+  plans = result.plans;
+  searched = true;
+  selectedPlan = plans.length ? 0 : -1;
+  document.getElementById("sheetWrap").classList.remove("show");
+  setStatus(plans.length ? "プラン" + plans.length + "件" : "プランが見つかりませんでした", !plans.length);
+  renderOverall();
+  renderPlans();
+  var section = document.getElementById("planSection");
+  if(section.scrollIntoView) section.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+document.getElementById("searchBtn").addEventListener("click", doSearch);
+document.getElementById("searchBtn2").addEventListener("click", doSearch);
+
+document.getElementById("periodChips").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-period]");
+  if(!btn) return;
+  var p = btn.getAttribute("data-period");
+  if(p === "all"){
+    var all = [1,2,3,4,5,6].every(function(x){ return selectedPeriods[x]; });
+    selectedPeriods = {};
+    if(!all) [1,2,3,4,5,6].forEach(function(x){ selectedPeriods[x] = true; });
+  } else {
+    p = +p;
+    if(selectedPeriods[p]) delete selectedPeriods[p]; else selectedPeriods[p] = true;
+  }
+  renderPeriodChips();
+});
+
+document.getElementById("absDate").addEventListener("change", function(){
+  renderWeekday();
+  renderOverall();
+  if(selectedPlan >= 0) renderAffected();
+});
+
+document.getElementById("addAbsence").addEventListener("click", function(){
+  var teacher = document.getElementById("absTeacher").value;
+  var dateStr = document.getElementById("absDate").value;
+  var d = parseDateInput(dateStr);
+  if(!teacher || !d){ setStatus("教員と日付を選んでください", true); return; }
+  var dow = d.getDay();
+  if(dow === 0 || dow === 6){ setStatus("土日は時間割がありません", true); return; }
+  var periods = Object.keys(selectedPeriods).map(Number);
+  if(!periods.length){ setStatus("時限を選んでください", true); return; }
+  var added = 0;
+  periods.forEach(function(p){
+    var exists = absences.some(function(a){
+      return a.teacher === teacher && a.date === dateStr && a.period === p;
+    });
+    if(!exists){
+      absences.push({teacher:teacher, date:dateStr, day:dow-1, period:p});
+      added++;
+    }
+  });
+  clearPlans();
+  var hasLesson = periods.some(function(p){
+    return lessons.some(function(l){
+      return l.teacher === teacher && l.day === dow-1 && l.period === p;
+    });
+  });
+  setStatus(!added ? "すでに追加されています"
+    : hasLesson ? "不在を追加しました" : "不在を追加しました（その時限に授業なし）");
+  renderAll();
+});
+
+document.getElementById("absenceList").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-remove-absence]");
+  if(!btn) return;
+  var parts = btn.getAttribute("data-remove-absence").split("|");
+  absences = absences.filter(function(a){
+    return !(a.teacher === parts[0] && a.date === parts[1] && a.period === +parts[2]);
+  });
+  clearPlans();
+  renderAll();
+});
+
+document.getElementById("targetList").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-remove-target]");
+  if(!btn) return;
+  delete manualTargets[btn.getAttribute("data-remove-target")];
+  clearPlans();
+  renderAll();
+});
+
+document.getElementById("overallGrids").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-lesson]");
+  if(!btn) return;
+  var id = +btn.getAttribute("data-lesson");
+  var l = lessonById(id);
+  if(!l) return;
+  if(l.fixed){ setStatus("固定枠は移動できません", true); return; }
+  if(manualTargets[id]) delete manualTargets[id];
+  else manualTargets[id] = true;
+  clearPlans();
+  setStatus("");
+  renderAll();
+});
+
+["optDup","optRun","optChain"].forEach(function(id){
+  document.getElementById(id).addEventListener("change", function(){
+    clearPlans();
+    renderAll();
+  });
+});
+
+document.getElementById("viewClass").addEventListener("click", function(){
+  viewMode = "class"; renderOverall();
+});
+document.getElementById("viewTeacher").addEventListener("click", function(){
+  viewMode = "teacher"; renderOverall();
+});
+
+document.getElementById("planList").addEventListener("click", function(e){
+  var card = e.target.closest("[data-plan]");
+  if(!card) return;
+  selectedPlan = +card.getAttribute("data-plan");
+  document.getElementById("sheetWrap").classList.remove("show");
+  renderOverall();
+  renderPlans();
+});
+
+document.getElementById("deselectBtn").addEventListener("click", function(){
+  selectedPlan = -1;
+  document.getElementById("sheetWrap").classList.remove("show");
+  renderOverall();
+  renderPlans();
+});
+
+document.getElementById("applyBtn").addEventListener("click", function(){
+  if(selectedPlan < 0 || !plans[selectedPlan]) return;
+  var plan = plans[selectedPlan];
+  var assignment = {};
+  plan.moves.forEach(function(m){ assignment[m.id] = m.to; });
+  lessons = lessons.map(function(l){
+    var p = assignment[l.id];
+    return {id:l.id, day:p ? p.day : l.day, period:p ? p.period : l.period,
+            teacher:l.teacher, subject:l.subject, klass:l.klass, fixed:l.fixed};
+  });
+  absences = []; manualTargets = {};
+  clearPlans();
+  setStatus("適用しました");
+  renderAll();
+});
+
+document.getElementById("printBtn").addEventListener("click", function(){
+  if(selectedPlan < 0 || !plans[selectedPlan]) return;
+  renderSheet(plans[selectedPlan]);
+  var wrap = document.getElementById("sheetWrap");
+  wrap.classList.add("show");
+  if(wrap.scrollIntoView) wrap.scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+document.getElementById("resetBtn").addEventListener("click", function(){
+  lessons = cloneLessons(original);
+  absences = []; manualTargets = {};
+  clearPlans();
+  setStatus("元の時間割に戻しました");
+  renderAll();
+});
+
+document.getElementById("csvFile").addEventListener("change", function(e){
+  var file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  file.text().then(function(text){
+    var result = parseTimetableCSV(text);
+    if(result.error){ setStatus(result.error, true); return; }
+    original = result.lessons;
+    lessons = cloneLessons(original);
+    absences = []; manualTargets = {};
+    clearPlans();
+    setStatus("取り込みました（" + lessons.length + "コマ）");
+    renderAll();
+  }).catch(function(){ setStatus("読み込めませんでした", true); });
+});
+
+document.getElementById("csvOut").addEventListener("click", function(){
+  var blob = new Blob(["\uFEFF" + lessonsToCSV(original)], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "timetable.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+/* ---------- init ---------- */
+(function init(){
+  var today = new Date();
+  var dow = today.getDay();
+  var d = new Date(today);
+  if(dow === 6) d.setDate(d.getDate() + 2);
+  else if(dow === 0) d.setDate(d.getDate() + 1);
+  document.getElementById("absDate").value = fmtDate(d);
+  renderAll();
+})();
+</script>
+</body>
+</html>
