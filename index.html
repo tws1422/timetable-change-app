@@ -80,16 +80,15 @@ select,input[type="date"]{
 }
 .pchip .p-main{font-size:15px;font-weight:900}
 .pchip .p-sub{font-size:11px;font-weight:700;opacity:.85;word-break:break-all}
-.pchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pchip[aria-pressed="true"]{background:var(--target);border-color:var(--target-line);color:var(--target-ink)}
 .pchip.no-lesson{border-style:dashed;background:transparent;color:var(--sub)}
 .pchip.no-lesson[aria-pressed="true"]{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
 .pchip.all{grid-column:1/-1;min-height:38px;flex-direction:row}
-.draft-note{
+.absence-note{
   font-size:13px;margin:10px 0 0;padding:9px 11px;border-radius:9px;
   background:var(--accent-soft);color:var(--ink);
 }
-.draft-note.warn{background:var(--warn-bg);color:var(--warn-ink)}
-.add-btn{width:100%;margin-top:12px}
+.absence-note.warn{background:var(--warn-bg);color:var(--warn-ink)}
 .chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{
   display:inline-flex;align-items:center;gap:6px;background:var(--chip);
@@ -112,7 +111,6 @@ select,input[type="date"]{
   font-size:11px;font-weight:900;border-radius:5px;padding:1px 6px;white-space:nowrap;
 }
 .tag.absence{background:var(--target);color:var(--target-ink)}
-.tag.manual{background:var(--accent-soft);color:var(--accent)}
 .icon-btn{
   min-width:32px;min-height:32px;border:none;background:transparent;color:var(--sub);
   font-size:16px;border-radius:8px;padding:0;
@@ -148,17 +146,16 @@ select,input[type="date"]{
 .sw.target{background:var(--target);border-color:var(--target-line)}
 .sw.moved{background:var(--moved);border-color:var(--moved-line)}
 .sw.fixed{background:var(--fixed)}
-.sw.draft{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.sw.draft-day{background:transparent;border:1px dashed var(--accent)}
+.sw.context-day{background:transparent;border:1px dashed var(--accent)}
 .sw.nolesson{background:var(--warn-bg);border:1px dashed var(--warn-line)}
-.grid-draft-note{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 12px}
+.grid-absence-note{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 12px}
 .grids{display:grid;grid-template-columns:1fr;gap:16px}
 @media (min-width:760px){.grids{grid-template-columns:repeat(auto-fill,minmax(370px,1fr))}}
 .grids.teachers{grid-template-columns:1fr}
 @media (min-width:760px){.grids.teachers{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
 .grid-block h3{margin-bottom:6px}
 .grid-block h3 .badge{margin-left:8px;vertical-align:2px}
-.badge.draft{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.badge.context{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 table.tt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
 table.tt th,table.tt td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
 table.tt tr:first-child th{border-top:1px solid var(--line)}
@@ -188,13 +185,8 @@ button.cell:hover{background:var(--accent-soft)}
 .cell.target{background:var(--target);box-shadow:inset 0 0 0 2px var(--target-line)}
 .cell.moved{background:var(--moved);box-shadow:inset 0 0 0 2px var(--moved-line)}
 .cell.absent-mark{color:var(--target-line);font-weight:900;font-size:12px;background:var(--target)}
-.cell.draft-day{background:color-mix(in srgb,var(--accent-soft) 55%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
-.cell.draft-selected{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
-.cell.draft-nolesson{background:var(--warn-bg);color:var(--warn-ink);outline:2px dashed var(--warn-line);outline-offset:-2px}
-.cell .draft-label{font-size:10px;font-weight:900;color:var(--accent)}
-.cell .draft-label.warn-label{color:var(--warn-ink)}
-button.cell.draft-day:hover,button.cell.draft-selected:hover{background:var(--accent-soft)}
-button.cell.draft-nolesson:hover{background:var(--warn-bg)}
+.cell.context-day{background:color-mix(in srgb,var(--accent-soft) 55%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+button.cell.context-day:hover{background:var(--accent-soft)}
 button.cell.absent-mark:hover{background:var(--target)}
 .plans{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:760px){.plans{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
@@ -284,8 +276,7 @@ button.cell.absent-mark:hover{background:var(--target)}
       </div>
       <span class="field-label" id="periodLabel">時限</span>
       <div class="period-chips" id="periodChips" role="group" aria-labelledby="periodLabel"></div>
-      <div class="draft-note" id="draftNote" aria-live="polite"></div>
-      <button class="btn primary add-btn" id="addAbsence" type="button">不在を追加</button>
+      <div class="absence-note" id="absenceNote" aria-live="polite"></div>
       <div class="chip-list" id="absenceList"></div>
 
       <div class="card-head" style="margin-top:20px"><h2>空けるコマ</h2><span class="spacer"></span><span class="badge" id="targetCount">0件</span></div>
@@ -310,14 +301,13 @@ button.cell.absent-mark:hover{background:var(--target)}
         </div>
       </div>
       <div class="legend" style="margin-bottom:6px">
-        <span><i class="sw draft"></i>不在選択中</span>
-        <span><i class="sw draft-day"></i>不在条件の教員のその日の授業</span>
-        <span><i class="sw nolesson"></i>授業なしで不在選択</span>
-        <span><i class="sw target"></i>空けるコマ</span>
+        <span><i class="sw context-day"></i>不在条件の教員のその日の授業</span>
+        <span><i class="sw target"></i>空けるコマ（不在の授業）</span>
+        <span><i class="sw nolesson"></i>授業なしの不在</span>
         <span><i class="sw moved"></i>移動したコマ</span>
         <span><i class="sw fixed"></i>固定枠</span>
       </div>
-      <p class="grid-draft-note" id="gridDraftNote"></p>
+      <p class="grid-absence-note" id="gridAbsenceNote"></p>
       <div class="grids" id="overallGrids"></div>
     </section>
   </div>
@@ -456,13 +446,11 @@ function lessonsToCSV(lessons){
 /* ---------- state ---------- */
 var original = parseTimetableCSV(SAMPLE_CSV).lessons;
 var lessons = cloneLessons(original);
-var absences = [];            // {teacher,date,day,period}
-var manualTargets = {};       // lessonId -> true
+var absences = [];            // {teacher,date,day,period} — 空けるコマはここから自動で決まる
 var plans = [];
 var selectedPlan = -1;
 var searched = false;
 var viewMode = "class";       // class | teacher
-var selectedPeriods = {};
 
 function cloneLessons(list){
   return list.map(function(l){
@@ -485,14 +473,12 @@ function lessonById(id){
   return null;
 }
 function targetMap(){
-  var map = {};  // id -> "absence" | "manual"
+  // 不在の時限にある授業は、自動的に「空けるコマ」になる
+  var map = {};  // lessonId -> true
   absences.forEach(function(a){
     lessons.forEach(function(l){
-      if(l.teacher === a.teacher && l.day === a.day && l.period === a.period) map[l.id] = "absence";
+      if(l.teacher === a.teacher && l.day === a.day && l.period === a.period) map[l.id] = true;
     });
-  });
-  Object.keys(manualTargets).forEach(function(id){
-    if(lessonById(+id) && !map[id]) map[id] = "manual";
   });
   return map;
 }
@@ -506,7 +492,11 @@ function setStatus(msg, isError){
   el.className = "status" + (isError ? " error" : "");
 }
 
-/* ---------- absence draft (period chips <-> grids) ---------- */
+/* ---------- absence (period chips <-> grids) ----------
+   不在条件と「空けるコマ」は一本化されている。
+   時限やセルを選んだ時点で不在が確定し、その授業は自動的に
+   空けるコマに入る。授業がない時限の不在は空けるコマには
+   入らないが、移動先の制約としては有効。 */
 function absenceContext(){
   var teacher = document.getElementById("absTeacher").value;
   var dateStr = document.getElementById("absDate").value;
@@ -522,73 +512,81 @@ function lessonForSlot(teacher, day, period){
   }
   return null;
 }
-function selectedPeriodList(){
-  return Object.keys(selectedPeriods).map(Number).sort(function(a,b){ return a - b; });
-}
-function draftEntries(ctx){
-  return selectedPeriodList().map(function(p){
-    return {
-      period:p,
-      lesson: ctx.day >= 0 ? lessonForSlot(ctx.teacher, ctx.day, p) : null,
-      committed: absences.some(function(a){
-        return a.teacher === ctx.teacher && a.date === ctx.dateStr && a.period === p;
-      })
-    };
+function hasAbsence(teacher, dateStr, period){
+  return absences.some(function(a){
+    return a.teacher === teacher && a.date === dateStr && a.period === period;
   });
+}
+function addAbsence(teacher, dateStr, day, period){
+  if(hasAbsence(teacher, dateStr, period)) return false;
+  absences.push({teacher:teacher, date:dateStr, day:day, period:period});
+  return true;
+}
+function removeAbsenceSlot(teacher, day, period){
+  absences = absences.filter(function(a){
+    return !(a.teacher === teacher && a.day === day && a.period === period);
+  });
+}
+function absenceEntries(ctx){
+  if(ctx.day < 0) return [];
+  return absences
+    .filter(function(a){ return a.teacher === ctx.teacher && a.date === ctx.dateStr; })
+    .map(function(a){ return a.period; })
+    .sort(function(a,b){ return a - b; })
+    .map(function(p){
+      return {period:p, lesson:lessonForSlot(ctx.teacher, ctx.day, p)};
+    });
 }
 function entryText(e){
-  if(!e.lesson) return e.period + "限 授業なし" + (e.committed ? "（追加済み）" : "");
+  if(!e.lesson) return e.period + "限 授業なし";
   return e.period + "限 " + e.lesson.subject + "（" + e.lesson.klass + "）" +
-    (e.lesson.fixed ? "・固定枠" : "") + (e.committed ? "・追加済み" : "");
+    (e.lesson.fixed ? "・固定枠" : "");
 }
-function mergeCommittedIntoSelection(){
-  var ctx = absenceContext();
-  if(ctx.day < 0) return;
-  absences.forEach(function(a){
-    if(a.teacher === ctx.teacher && a.date === ctx.dateStr) selectedPeriods[a.period] = true;
-  });
-  Object.keys(manualTargets).forEach(function(id){
-    var l = lessonById(+id);
-    if(l && l.teacher === ctx.teacher && l.day === ctx.day) selectedPeriods[l.period] = true;
-  });
+function absenceContextError(ctx){
+  if(!ctx.teacher || !ctx.date) return "教員と日付を選んでください";
+  if(ctx.day < 0) return "土日は時間割がありません";
+  return null;
 }
-function togglePeriod(p){
+function toggleAbsencePeriod(p){
   var ctx = absenceContext();
-  var changedTargets = false;
-  if(selectedPeriods[p]){
-    delete selectedPeriods[p];
-    var before = absences.length;
+  var error = absenceContextError(ctx);
+  if(error) return {error:error};
+  var lesson = lessonForSlot(ctx.teacher, ctx.day, p);
+  if(hasAbsence(ctx.teacher, ctx.dateStr, p)){
     absences = absences.filter(function(a){
       return !(a.teacher === ctx.teacher && a.date === ctx.dateStr && a.period === p);
     });
-    if(absences.length !== before) changedTargets = true;
-    if(ctx.day >= 0){
-      var l = lessonForSlot(ctx.teacher, ctx.day, p);
-      if(l && manualTargets[l.id]){ delete manualTargets[l.id]; changedTargets = true; }
-    }
-  } else {
-    selectedPeriods[p] = true;
+    return {added:false, lesson:lesson};
   }
-  return {changedTargets:changedTargets};
+  addAbsence(ctx.teacher, ctx.dateStr, ctx.day, p);
+  return {added:true, lesson:lesson};
 }
-function toggleAllPeriods(){
-  var all = [1,2,3,4,5,6].every(function(p){ return selectedPeriods[p]; });
-  var changedTargets = false;
+function toggleAllAbsencePeriods(){
+  var ctx = absenceContext();
+  var error = absenceContextError(ctx);
+  if(error) return {error:error};
+  var periods = [1,2,3,4,5,6];
+  var all = periods.every(function(p){ return hasAbsence(ctx.teacher, ctx.dateStr, p); });
   if(all){
-    [1,2,3,4,5,6].forEach(function(p){
-      if(togglePeriod(p).changedTargets) changedTargets = true;
+    absences = absences.filter(function(a){
+      return !(a.teacher === ctx.teacher && a.date === ctx.dateStr);
     });
-  } else {
-    [1,2,3,4,5,6].forEach(function(p){ selectedPeriods[p] = true; });
+    return {added:false};
   }
-  return {changedTargets:changedTargets};
+  periods.forEach(function(p){ addAbsence(ctx.teacher, ctx.dateStr, ctx.day, p); });
+  return {added:true};
 }
-function renderDraftNote(ctx){
-  var el = document.getElementById("draftNote");
+function absenceAddedMessage(lesson, period){
+  if(!lesson) return "不在にしました（" + period + "限は授業なしのため空けるコマには入りませんが、その時限へは移動させません）";
+  if(lesson.fixed) return "不在にしました（固定枠のため移動できません）";
+  return "不在にしました（" + period + "限は空けるコマに入りました）";
+}
+function renderAbsenceNote(ctx){
+  var el = document.getElementById("absenceNote");
   if(!el) return;
-  var entries = draftEntries(ctx);
-  var hasNoLesson = entries.some(function(e){ return ctx.day >= 0 && !e.lesson; });
-  el.className = "draft-note" + (hasNoLesson ? " warn" : "");
+  var entries = absenceEntries(ctx);
+  var hasNoLesson = entries.some(function(e){ return !e.lesson; });
+  el.className = "absence-note" + (hasNoLesson ? " warn" : "");
   if(!ctx.teacher || !ctx.date){
     el.textContent = "教員と日付を選んでください。";
     return;
@@ -601,18 +599,18 @@ function renderDraftNote(ctx){
   }
   if(!entries.length){
     el.innerHTML = "<strong>" + esc(ctx.teacher) + "・" + when +
-      "</strong>の授業を全体表で枠表示しています。時限を選ぶか、全体表でその教員のセルを選んでください。";
+      "</strong>の授業を全体表で枠表示しています。時限を選ぶと、その授業は自動的に空けるコマになります。全体表のセルを選んでも同じです。";
     return;
   }
-  var html = "<strong>選択中:</strong> " + esc(ctx.teacher) + "・" + when + " " +
+  var html = "<strong>不在:</strong> " + esc(ctx.teacher) + "・" + when + " " +
     entries.map(function(e){ return esc(entryText(e)); }).join("、") + "。";
-  if(hasNoLesson) html += "授業なしの時限は空けるコマに数えません（不在の条件としてだけ使います）。";
+  if(entries.some(function(e){ return e.lesson; })) html += "授業のある時限は空けるコマに入っています。";
+  if(hasNoLesson) html += "授業なしの時限は空けるコマに数えませんが、その時限へは移動させません。";
   if(entries.some(function(e){ return e.lesson && e.lesson.fixed; })) html += "固定枠は移動できません。";
-  if(entries.some(function(e){ return !e.committed; })) html += "「不在を追加」で確定します。";
   el.innerHTML = html;
 }
-function renderGridDraftNote(plan){
-  var el = document.getElementById("gridDraftNote");
+function renderGridAbsenceNote(plan){
+  var el = document.getElementById("gridAbsenceNote");
   if(!el) return;
   if(plan){
     el.textContent = "プラン表示中: 移動したコマを黄色で表示しています。";
@@ -625,13 +623,13 @@ function renderGridDraftNote(plan){
     el.textContent = ctx.teacher + "・" + when + "は土日のため時間割がありません。";
     return;
   }
-  var entries = draftEntries(ctx);
+  var entries = absenceEntries(ctx);
   if(!entries.length){
     el.textContent = "不在条件: " + ctx.teacher + "・" + when +
-      "の授業を枠で表示中（時限またはセルを選ぶと選択状態になります）";
+      "の授業を枠で表示中（時限またはセルを選ぶと不在になり、その授業が空けるコマになります）";
     return;
   }
-  var text = "不在選択中: " + ctx.teacher + "・" + when + " " +
+  var text = "不在: " + ctx.teacher + "・" + when + " " +
     entries.map(function(e){ return entryText(e); }).join("、");
   if(entries.some(function(e){ return !e.lesson; })) text += "（授業なしは空けるコマに数えません）";
   el.textContent = text;
@@ -676,15 +674,15 @@ function buildGrid(opts){
   var dates = weekDates();
   var ctx = absenceContext();
   var targets = targetMap();
-  var hasDraftSelected = !!opts.preview && lessons.some(function(l){
+  var hasTarget = !!opts.preview && lessons.some(function(l){
     var match = opts.kind === "class" ? l.klass === opts.name : l.teacher === opts.name;
-    return match && l.teacher === ctx.teacher && l.day === ctx.day && selectedPeriods[l.period];
+    return match && targets[l.id];
   });
   var titleBadge = "";
   if(opts.preview && opts.kind === "teacher" && opts.name === ctx.teacher){
-    titleBadge = '<span class="badge draft">不在条件の教員</span>';
-  } else if(opts.preview && opts.kind === "class" && hasDraftSelected){
-    titleBadge = '<span class="badge draft">不在選択中あり</span>';
+    titleBadge = '<span class="badge context">不在条件の教員</span>';
+  } else if(opts.preview && opts.kind === "class" && hasTarget){
+    titleBadge = '<span class="badge context">空けるコマあり</span>';
   }
   var html = '<div class="grid-block"><h3>' + esc(opts.title) + titleBadge +
     '</h3><table class="tt"><thead><tr><th></th>';
@@ -699,28 +697,24 @@ function buildGrid(opts){
       var l = pos[day + "|" + period];
       html += "<td>";
       if(!l){
-        var isDraftSlot = !!opts.preview && opts.kind === "teacher" &&
+        var slotAbsent = opts.kind === "teacher" && absences.some(function(a){
+          return a.teacher === opts.name && a.day === day && a.period === period;
+        });
+        var isContextSlot = !!opts.preview && opts.kind === "teacher" &&
           opts.name === ctx.teacher && day === ctx.day;
-        if(isDraftSlot){
-          var slotSelected = !!selectedPeriods[period];
-          var slotCommitted = absences.some(function(a){
-            return a.teacher === ctx.teacher && a.date === ctx.dateStr && a.period === period;
-          });
-          var slotCls = "cell empty draft-slot" +
-            (slotCommitted ? " absent-mark" : (slotSelected ? " draft-nolesson" : ""));
-          var slotInner = slotCommitted
-            ? '<span class="subj">不在</span><span class="sub">授業なし・追加済み</span>'
-            : slotSelected
-              ? '<span class="subj">授業なし</span><span class="draft-label warn-label">不在選択中</span>'
-              : '<span class="sub">授業なし</span>';
-          html += '<button type="button" class="' + slotCls + '" data-period-toggle="' + period +
-            '" aria-pressed="' + ((slotSelected || slotCommitted) ? "true" : "false") +
-            '" aria-label="' + esc(ctx.teacher + " " + slotLabel(day, period) + " 授業なし") + '">' +
-            slotInner + "</button>";
-        } else if(opts.kind === "teacher" && (opts.showAbsence || opts.preview) &&
-                  absences.some(function(a){
-                    return a.teacher === opts.name && a.day === day && a.period === period;
-                  })){
+        if(opts.kind === "teacher" && opts.clickable){
+          var slotCls = "cell empty" + (slotAbsent ? " absent-mark" : (isContextSlot ? " context-day" : ""));
+          var slotInner = slotAbsent
+            ? '<span class="subj">不在</span><span class="sub">授業なし</span>'
+            : isContextSlot
+              ? '<span class="sub">授業なし</span>'
+              : '<span class="sub">—</span>';
+          html += '<button type="button" class="' + slotCls + '" data-absence-slot' +
+            ' data-teacher="' + esc(opts.name) + '" data-day="' + day + '" data-period="' + period +
+            '" aria-pressed="' + (slotAbsent ? "true" : "false") +
+            '" aria-label="' + esc(opts.name + " " + slotLabel(day, period) + " 授業なし" +
+              (slotAbsent ? "（不在）" : "")) + '">' + slotInner + "</button>";
+        } else if(slotAbsent && opts.showAbsence){
           html += '<div class="cell absent-mark">不在</div>';
         } else {
           html += '<div class="cell empty">—</div>';
@@ -730,12 +724,10 @@ function buildGrid(opts){
         if(l.fixed) cls += " fixed";
         var isMoved = opts.movedIds && opts.movedIds[l.id];
         var isTarget = !opts.assignment && targets[l.id];
-        var isDraftDay = !!opts.preview && l.teacher === ctx.teacher && l.day === ctx.day;
-        var isDraftSelected = isDraftDay && !!selectedPeriods[l.period];
+        var isContextDay = !!opts.preview && l.teacher === ctx.teacher && l.day === ctx.day;
         if(isMoved) cls += " moved";
         else if(isTarget) cls += " target";
-        else if(isDraftSelected) cls += " draft-selected";
-        else if(isDraftDay) cls += " draft-day";
+        else if(isContextDay) cls += " context-day";
         var sub = opts.kind === "class" ? l.teacher : l.klass;
         var inner = '<span class="subj">' + esc(l.subject) + '</span><span class="sub">' + esc(sub) + "</span>";
         if(isMoved && opts.originOf && opts.originOf[l.id]){
@@ -743,12 +735,10 @@ function buildGrid(opts){
           inner += '<span class="origin">←' + slotLabel(o.day, o.period) + "</span>";
         } else if(isTarget){
           inner += '<span class="vacate">空ける</span>';
-        } else if(isDraftSelected){
-          inner += '<span class="draft-label">不在選択中' + (l.fixed ? "（固定枠）" : "") + "</span>";
         }
         if(opts.clickable){
           html += '<button type="button" class="' + cls + '" data-lesson="' + l.id +
-                  '" aria-pressed="' + ((isTarget || isDraftSelected) ? "true" : "false") +
+                  '" aria-pressed="' + (isTarget ? "true" : "false") +
                   '" aria-label="' + esc(l.teacher + " " + l.subject + " " + l.klass + " " +
                     slotLabel(l.day, l.period)) + '">' + inner + "</button>";
         } else {
@@ -793,7 +783,7 @@ function renderOverall(){
   var wrap = document.getElementById("overallGrids");
   wrap.className = "grids" + (viewMode === "teacher" ? " teachers" : "");
   wrap.innerHTML = html;
-  renderGridDraftNote(plan);
+  renderGridAbsenceNote(plan);
   document.getElementById("viewClass").setAttribute("aria-pressed", viewMode === "class" ? "true" : "false");
   document.getElementById("viewTeacher").setAttribute("aria-pressed", viewMode === "teacher" ? "true" : "false");
 }
@@ -830,18 +820,15 @@ function renderTargets(){
   document.getElementById("bottomCount").textContent = "空けるコマ " + list.length + "件";
   var ul = document.getElementById("targetList");
   if(!list.length){
-    ul.innerHTML = '<li><span class="empty-note">未選択（全体表のセルを選ぶ）</span></li>';
+    ul.innerHTML = '<li><span class="empty-note">' + (absences.length
+      ? "授業のある不在がないため、空けるコマはありません（授業なしの不在は移動先の制約として有効です）"
+      : "不在条件を選ぶと、その授業が自動的にここに入ります") + "</span></li>";
     return;
   }
   ul.innerHTML = list.map(function(l){
-    var src = map[l.id];
-    var tag = src === "absence"
-      ? '<span class="tag absence">不在</span>'
-      : '<span class="tag manual">選択</span>';
+    var tag = '<span class="tag absence">不在</span>';
     var fixedTag = l.fixed ? '<span class="tag absence">固定枠</span>' : "";
-    var btn = src === "manual"
-      ? '<button type="button" class="icon-btn" data-remove-target="' + l.id + '" aria-label="解除">×</button>'
-      : "";
+    var btn = '<button type="button" class="icon-btn" data-remove-target="' + l.id + '" aria-label="不在を取り消す">×</button>';
     return "<li>" + tag + fixedTag + '<span class="grow">' +
       esc(l.klass) + " " + esc(l.subject) + "（" + esc(l.teacher) + "） " +
       slotLabel(l.day, l.period) + "</span>" + btn + "</li>";
@@ -874,24 +861,22 @@ function renderPeriodChips(){
   var html = "";
   for(var p=1; p<=6; p++){
     var lesson = ctx.day >= 0 ? lessonForSlot(ctx.teacher, ctx.day, p) : null;
-    var committed = absences.some(function(a){
-      return a.teacher === ctx.teacher && a.date === ctx.dateStr && a.period === p;
-    });
+    var isAbsent = hasAbsence(ctx.teacher, ctx.dateStr, p);
     var sub = ctx.day < 0 ? "—"
       : lesson ? lesson.subject + "・" + lesson.klass +
-          (lesson.fixed ? "・固定枠" : "") + (committed ? "・追加済" : "")
-      : "授業なし" + (committed ? "・追加済" : "");
+          (lesson.fixed ? "・固定枠" : "") + (isAbsent ? "・不在" : "")
+      : "授業なし" + (isAbsent ? "・不在" : "");
     var cls = "pchip" + (ctx.day >= 0 && !lesson ? " no-lesson" : "");
     html += '<button type="button" class="' + cls + '" data-period="' + p +
-      '" aria-pressed="' + (selectedPeriods[p] ? "true" : "false") +
+      '" aria-pressed="' + (isAbsent ? "true" : "false") +
       '" aria-label="' + esc(p + "限 " + sub) + '">' +
       '<span class="p-main">' + p + '限</span><span class="p-sub">' + esc(sub) + "</span></button>";
   }
-  var all = [1,2,3,4,5,6].every(function(p){ return selectedPeriods[p]; });
+  var all = [1,2,3,4,5,6].every(function(p){ return hasAbsence(ctx.teacher, ctx.dateStr, p); });
   html += '<button type="button" class="pchip all" data-period="all" aria-pressed="' +
     (all ? "true" : "false") + '"><span class="p-main">終日</span></button>';
   wrap.innerHTML = html;
-  renderDraftNote(ctx);
+  renderAbsenceNote(ctx);
 }
 </script>
 <script>
@@ -1059,7 +1044,9 @@ function findPlans(){
   var targetIds = {};
   Object.keys(map).forEach(function(id){ targetIds[+id] = true; });
   var targets = Object.keys(targetIds).map(function(id){ return lessonById(+id); }).filter(Boolean);
-  if(!targets.length) return {error:"空けるコマを選んでください"};
+  if(!targets.length) return {error: absences.length
+    ? "不在の時限に授業がないため、空けるコマはありません"
+    : "不在の教員・日付・時限を選んでください"};
   if(targets.some(function(l){ return l.fixed; })) return {error:"固定枠は移動できません"};
 
   var chain = document.getElementById("optChain").checked;
@@ -1345,60 +1332,25 @@ document.getElementById("periodChips").addEventListener("click", function(e){
   var btn = e.target.closest("[data-period]");
   if(!btn) return;
   var p = btn.getAttribute("data-period");
-  var result = p === "all" ? toggleAllPeriods() : togglePeriod(+p);
-  if(result.changedTargets){
-    clearPlans();
-    setStatus("不在の選択を取り消しました");
+  var result = p === "all" ? toggleAllAbsencePeriods() : toggleAbsencePeriod(+p);
+  if(result.error){
+    setStatus(result.error, true);
   } else {
-    setStatus("");
+    clearPlans();
+    setStatus(!result.added ? "不在を取り消しました"
+      : p === "all" ? "終日の不在にしました（授業のある時限は空けるコマに入りました）"
+      : absenceAddedMessage(result.lesson, +p));
   }
   renderAll();
 });
 
 document.getElementById("absTeacher").addEventListener("change", function(){
-  mergeCommittedIntoSelection();
   setStatus("");
   renderAll();
 });
 
 document.getElementById("absDate").addEventListener("change", function(){
-  mergeCommittedIntoSelection();
   setStatus("");
-  renderAll();
-});
-
-document.getElementById("addAbsence").addEventListener("click", function(){
-  var teacher = document.getElementById("absTeacher").value;
-  var dateStr = document.getElementById("absDate").value;
-  var d = parseDateInput(dateStr);
-  if(!teacher || !d){ setStatus("教員と日付を選んでください", true); return; }
-  var dow = d.getDay();
-  if(dow === 0 || dow === 6){ setStatus("土日は時間割がありません", true); return; }
-  var periods = Object.keys(selectedPeriods).map(Number);
-  if(!periods.length){ setStatus("時限を選んでください", true); return; }
-  var added = 0;
-  periods.forEach(function(p){
-    var exists = absences.some(function(a){
-      return a.teacher === teacher && a.date === dateStr && a.period === p;
-    });
-    if(!exists){
-      absences.push({teacher:teacher, date:dateStr, day:dow-1, period:p});
-      added++;
-    }
-  });
-  clearPlans();
-  var noLessonPeriods = periods.filter(function(p){
-    return !lessonForSlot(teacher, dow-1, p);
-  });
-  var fixedPeriods = periods.filter(function(p){
-    var l = lessonForSlot(teacher, dow-1, p);
-    return l && l.fixed;
-  });
-  setStatus(!added ? "すでに追加されています"
-    : "不在を追加しました" +
-      (noLessonPeriods.length
-        ? "（" + noLessonPeriods.join("・") + "限は授業なしのため空けるコマに数えません）" : "") +
-      (fixedPeriods.length ? "（固定枠が含まれます）" : ""));
   renderAll();
 });
 
@@ -1406,11 +1358,9 @@ document.getElementById("absenceList").addEventListener("click", function(e){
   var btn = e.target.closest("[data-remove-absence]");
   if(!btn) return;
   var parts = btn.getAttribute("data-remove-absence").split("|");
-  var ctx = absenceContext();
   absences = absences.filter(function(a){
     return !(a.teacher === parts[0] && a.date === parts[1] && a.period === +parts[2]);
   });
-  if(parts[0] === ctx.teacher && parts[1] === ctx.dateStr) delete selectedPeriods[+parts[2]];
   clearPlans();
   setStatus("不在を取り消しました");
   renderAll();
@@ -1419,61 +1369,46 @@ document.getElementById("absenceList").addEventListener("click", function(e){
 document.getElementById("targetList").addEventListener("click", function(e){
   var btn = e.target.closest("[data-remove-target]");
   if(!btn) return;
-  var id = btn.getAttribute("data-remove-target");
-  var l = lessonById(+id);
-  var ctx = absenceContext();
-  delete manualTargets[id];
-  if(l && l.teacher === ctx.teacher && l.day === ctx.day) delete selectedPeriods[l.period];
+  var l = lessonById(+btn.getAttribute("data-remove-target"));
+  if(l) removeAbsenceSlot(l.teacher, l.day, l.period);
   clearPlans();
+  setStatus("不在を取り消しました");
   renderAll();
 });
 
 document.getElementById("overallGrids").addEventListener("click", function(e){
-  var periodBtn = e.target.closest("[data-period-toggle]");
-  if(periodBtn){
-    var result = togglePeriod(+periodBtn.getAttribute("data-period-toggle"));
-    if(result.changedTargets) clearPlans();
-    setStatus(result.changedTargets ? "不在の選択を取り消しました" : "");
+  // セルを選ぶ = その教員・曜日・時限の不在条件を切り替える。
+  // 不在フォームもその教員・日付に合わせ、時限チップと連動させる。
+  var slotBtn = e.target.closest("[data-absence-slot]");
+  if(slotBtn){
+    var sTeacher = slotBtn.getAttribute("data-teacher");
+    var sDay = +slotBtn.getAttribute("data-day");
+    var sPeriod = +slotBtn.getAttribute("data-period");
+    var sDateStr = fmtDate(weekDates()[sDay]);
+    document.getElementById("absTeacher").value = sTeacher;
+    document.getElementById("absDate").value = sDateStr;
+    var slotResult = toggleAbsencePeriod(sPeriod);
+    clearPlans();
+    setStatus(slotResult.added ? absenceAddedMessage(null, sPeriod) : "不在を取り消しました");
     renderAll();
     return;
   }
   var btn = e.target.closest("[data-lesson]");
   if(!btn) return;
-  var id = +btn.getAttribute("data-lesson");
-  var l = lessonById(id);
+  var l = lessonById(+btn.getAttribute("data-lesson"));
   if(!l) return;
-  var ctx = absenceContext();
-  var targets = targetMap();
-  if(targets[id] === "absence"){
-    absences = absences.filter(function(a){
-      return !(a.teacher === l.teacher && a.day === l.day && a.period === l.period);
-    });
-    delete manualTargets[id];
-    if(l.teacher === ctx.teacher && l.day === ctx.day) delete selectedPeriods[l.period];
-    clearPlans();
+  var dateStr = fmtDate(weekDates()[l.day]);
+  var wasTarget = !!targetMap()[l.id];
+  document.getElementById("absTeacher").value = l.teacher;
+  document.getElementById("absDate").value = dateStr;
+  if(wasTarget){
+    removeAbsenceSlot(l.teacher, l.day, l.period);
     setStatus("不在を取り消しました");
-    renderAll();
-    return;
+  } else {
+    addAbsence(l.teacher, dateStr, l.day, l.period);
+    setStatus(absenceAddedMessage(l, l.period));
   }
-  if(manualTargets[id]){
-    delete manualTargets[id];
-    if(l.teacher === ctx.teacher && l.day === ctx.day) delete selectedPeriods[l.period];
-    clearPlans();
-    setStatus("");
-    renderAll();
-    return;
-  }
-  if(l.teacher === ctx.teacher && l.day === ctx.day){
-    var wasSelected = !!selectedPeriods[l.period];
-    togglePeriod(l.period);
-    setStatus(!wasSelected && l.fixed ? "固定枠を選択しました（移動できません）" : "");
-    renderAll();
-    return;
-  }
-  if(l.fixed){ setStatus("固定枠は移動できません", true); return; }
-  manualTargets[id] = true;
   clearPlans();
-  setStatus("");
   renderAll();
 });
 
@@ -1517,7 +1452,7 @@ document.getElementById("applyBtn").addEventListener("click", function(){
     return {id:l.id, day:p ? p.day : l.day, period:p ? p.period : l.period,
             teacher:l.teacher, subject:l.subject, klass:l.klass, fixed:l.fixed};
   });
-  absences = []; manualTargets = {}; selectedPeriods = {};
+  absences = [];
   clearPlans();
   setStatus("適用しました");
   renderAll();
@@ -1533,7 +1468,7 @@ document.getElementById("printBtn").addEventListener("click", function(){
 
 document.getElementById("resetBtn").addEventListener("click", function(){
   lessons = cloneLessons(original);
-  absences = []; manualTargets = {}; selectedPeriods = {};
+  absences = [];
   clearPlans();
   setStatus("元の時間割に戻しました");
   renderAll();
@@ -1548,7 +1483,7 @@ document.getElementById("csvFile").addEventListener("change", function(e){
     if(result.error){ setStatus(result.error, true); return; }
     original = result.lessons;
     lessons = cloneLessons(original);
-    absences = []; manualTargets = {}; selectedPeriods = {};
+    absences = [];
     clearPlans();
     setStatus("取り込みました（" + lessons.length + "コマ）");
     renderAll();
@@ -1575,13 +1510,6 @@ document.getElementById("csvOut").addEventListener("click", function(){
   else if(dow === 0) d.setDate(d.getDate() + 1);
   document.getElementById("absDate").value = fmtDate(d);
   renderTeacherOptions();
-  var ctx = absenceContext();
-  selectedPeriods = {};
-  if(ctx.day >= 0){
-    for(var p=1; p<=6; p++){
-      if(lessonForSlot(ctx.teacher, ctx.day, p)){ selectedPeriods[p] = true; break; }
-    }
-  }
   renderAll();
 })();
 </script>
